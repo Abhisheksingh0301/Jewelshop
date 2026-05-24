@@ -1,0 +1,202 @@
+<%- include('header') %>
+
+<main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Breadcrumb -->
+  <div class="mb-8">
+    <a href="/suppliers" class="inline-flex items-center text-red-600 hover:text-red-700 mb-4">
+      <i class="fas fa-chevron-left mr-2"></i> Back to Suppliers
+    </a>
+    <h1 class="text-4xl font-bold text-slate-900">
+      <% if (supplier && supplier.id) { %>
+        <i class="fas fa-edit text-red-600 mr-2"></i> Edit Supplier
+      <% } else { %>
+        <i class="fas fa-plus text-red-600 mr-2"></i> Add New Supplier
+      <% } %>
+    </h1>
+    <p class="text-slate-600 mt-2">
+      <% if (supplier && supplier.id) { %>
+        Update supplier information and contact details
+      <% } else { %>
+        Create a new supplier contact
+      <% } %>
+    </p>
+  </div>
+
+  <!-- Error Alert -->
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="mb-6 p-4 bg-red-100 border border-red-400 rounded-lg flex items-start gap-3">
+      <i class="fas fa-exclamation-circle text-red-600 mt-0.5"></i>
+      <div>
+        <h3 class="font-semibold text-red-800">Error</h3>
+        <p class="text-red-700"><%= error %></p>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Supplier Form -->
+  <div class="bg-white rounded-lg shadow-lg overflow-hidden border border-slate-200">
+    <form action="<% if (supplier && supplier.id) { %>/suppliers/<%= supplier.id %>/edit<% } else { %>/suppliers<% } %>" 
+          method="POST" 
+          class="p-8" 
+          onsubmit="return validateForm()">
+      
+      <!-- Supplier Name -->
+      <div class="mb-6">
+        <label for="name" class="block text-sm font-bold text-slate-900 mb-2">
+          <i class="fas fa-building text-red-600 mr-2"></i> Supplier Name <span class="text-red-600">*</span>
+        </label>
+        <input type="text" 
+               name="name" 
+               id="name" 
+               required 
+               maxlength="100"
+               class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+               placeholder="e.g., ABC Jewelry Suppliers"
+               value="<%= supplier ? supplier.name : '' %>"
+               oninput="updateCharCount('nameCount', this.value.length, 100)">
+        <div class="flex justify-between items-start mt-1">
+          <p class="text-xs text-slate-600">Supplier business name (max 100 characters)</p>
+          <span id="nameCount" class="text-xs font-semibold text-red-600">0/100</span>
+        </div>
+      </div>
+
+      <!-- Two Column Layout for Phone and Email -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- Phone -->
+        <div>
+          <label for="phone" class="block text-sm font-bold text-slate-900 mb-2">
+            <i class="fas fa-phone text-red-600 mr-2"></i> Phone Number
+          </label>
+          <input type="tel" 
+                 name="phone" 
+                 id="phone" 
+                 maxlength="20"
+                 class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                 placeholder="e.g., +91 9876543210"
+                 value="<%= supplier ? supplier.phone : '' %>">
+          <p class="text-xs text-slate-600 mt-1">
+            <i class="fas fa-info-circle mr-1"></i>
+            Formats: +91-1234567890, 09876543210, +91 9876543210
+          </p>
+        </div>
+
+        <!-- Email -->
+        <div>
+          <label for="email" class="block text-sm font-bold text-slate-900 mb-2">
+            <i class="fas fa-envelope text-red-600 mr-2"></i> Email Address
+          </label>
+          <input type="email" 
+                 name="email" 
+                 id="email" 
+                 maxlength="100"
+                 class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                 placeholder="e.g., supplier@abc.com"
+                 value="<%= supplier ? supplier.email : '' %>">
+          <p class="text-xs text-slate-600 mt-1">Valid email address for communication</p>
+        </div>
+      </div>
+
+      <!-- Address -->
+      <div class="mb-8">
+        <label for="address" class="block text-sm font-bold text-slate-900 mb-2">
+          <i class="fas fa-map-marker-alt text-red-600 mr-2"></i> Address
+        </label>
+        <textarea name="address" 
+                  id="address" 
+                  rows="3"
+                  maxlength="300"
+                  class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  placeholder="Street address, city, state, postal code..."
+                  oninput="updateCharCount('addressCount', this.value.length, 300)"><%= supplier ? supplier.address : '' %></textarea>
+        <div class="flex justify-between items-start mt-1">
+          <p class="text-xs text-slate-600">Complete business address (max 300 characters)</p>
+          <span id="addressCount" class="text-xs font-semibold text-red-600">0/300</span>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="flex gap-3 pt-6 border-t border-slate-200">
+        <button type="submit" 
+                class="flex-1 px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white font-semibold rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105">
+          <i class="<% if (supplier && supplier.id) { %>fas fa-save<% } else { %>fas fa-plus<% } %> mr-2"></i>
+          <% if (supplier && supplier.id) { %>Update Supplier<% } else { %>Create Supplier<% } %>
+        </button>
+        <a href="/suppliers" 
+           class="flex-1 px-6 py-3 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300 transition-colors text-center">
+          <i class="fas fa-times mr-2"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<script>
+  // Update character count display
+  function updateCharCount(elementId, current, max) {
+    document.getElementById(elementId).textContent = current + '/' + max;
+  }
+
+  // Initialize character counts on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    const nameInput = document.getElementById('name');
+    const addressInput = document.getElementById('address');
+
+    if (nameInput) {
+      updateCharCount('nameCount', nameInput.value.length, 100);
+    }
+    if (addressInput) {
+      updateCharCount('addressCount', addressInput.value.length, 300);
+    }
+  });
+
+  // Form validation
+  function validateForm() {
+    const name = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const email = document.getElementById('email').value.trim();
+
+    // Validate required fields
+    if (!name) {
+      alert('Supplier name is required');
+      return false;
+    }
+
+    if (name.length > 100) {
+      alert('Supplier name must be 100 characters or less');
+      return false;
+    }
+
+    // Validate email format if provided
+    if (email && !isValidEmail(email)) {
+      alert('Please enter a valid email address');
+      return false;
+    }
+
+    return true;
+  }
+
+  // Email validation helper
+  function isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  // Trim input on blur
+  document.getElementById('name').addEventListener('blur', function() {
+    this.value = this.value.trim();
+  });
+
+  if (document.getElementById('phone')) {
+    document.getElementById('phone').addEventListener('blur', function() {
+      this.value = this.value.trim();
+    });
+  }
+
+  if (document.getElementById('email')) {
+    document.getElementById('email').addEventListener('blur', function() {
+      this.value = this.value.trim();
+    });
+  }
+</script>
+
+<%- include('footer') %>

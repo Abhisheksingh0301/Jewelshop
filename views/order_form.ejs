@@ -1,0 +1,523 @@
+<%- include('header') %>
+
+<main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Breadcrumb -->
+  <div class="mb-8">
+    <a href="/orders" class="inline-flex items-center text-amber-600 hover:text-amber-700 mb-4">
+      <i class="fas fa-chevron-left mr-2"></i> Back to Orders
+    </a>
+    <h1 class="text-4xl font-bold text-slate-900">
+      <i class="fas fa-plus text-amber-600 mr-2"></i> Create New Order
+    </h1>
+    <p class="text-slate-600 mt-2">Jewelry orders calculated by weight in grams</p>
+  </div>
+
+  <!-- Info Alert -->
+  <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-3">
+    <i class="fas fa-info-circle text-blue-600 mt-0.5"></i>
+    <div>
+      <h3 class="font-semibold text-blue-900">Weight-Based Pricing</h3>
+      <p class="text-blue-800 text-sm">Prices are automatically calculated: Total = Weight (grams) × Rate per gram</p>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="mb-6 p-4 bg-red-100 border border-red-400 rounded-lg flex items-start gap-3">
+      <i class="fas fa-exclamation-circle text-red-600 mt-0.5"></i>
+      <div>
+        <h3 class="font-semibold text-red-800">Error</h3>
+        <p class="text-red-700"><%= error %></p>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Order Form -->
+  <div class="bg-white rounded-lg shadow-lg overflow-hidden border border-slate-200">
+    <form action="/orders" method="POST" class="p-8" onsubmit="return validateForm(event)">
+      
+      <!-- Customer Selection Section -->
+      <div class="border-b border-slate-200 pb-8 mb-8">
+        <h2 class="text-xl font-bold text-slate-900 mb-4">
+          <i class="fas fa-user text-amber-600 mr-2"></i> Customer Information
+        </h2>
+        
+        <div class="mb-4">
+          <label for="customer_id" class="block text-sm font-bold text-slate-900 mb-2">
+            Customer <span class="text-red-600">*</span>
+          </label>
+          <select name="customer_id" 
+                  id="customer_id" 
+                  required 
+                  class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-white">
+            <option value="">-- Select a customer --</option>
+            <% if (customers && customers.length > 0) { %>
+              <% customers.forEach(customer => { %>
+                <option value="<%= customer.id %>">
+                  <%= customer.name %> (<%= customer.phone || 'No phone' %>)
+                </option>
+              <% }) %>
+            <% } %>
+          </select>
+          <p class="text-xs text-slate-600 mt-1">Select an existing customer for this order</p>
+        </div>
+      </div>
+
+      <!-- Order Items Section -->
+      <div class="border-b border-slate-200 pb-8 mb-8">
+        <h2 class="text-xl font-bold text-slate-900 mb-4">
+          <i class="fas fa-shopping-cart text-amber-600 mr-2"></i> Order Items
+        </h2>
+        
+        <!-- Product Selection -->
+        <div class="mb-6">
+          <label for="product_id" class="block text-sm font-bold text-slate-900 mb-2">
+            Select Product <span class="text-red-600">*</span>
+          </label>
+          <select id="product_id" 
+                  name="product_id"
+                  class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-white"
+                  onchange="updateProductInfo()">
+            <option value="">-- Select a product --</option>
+            <% if (products && products.length > 0) { %>
+              <% products.forEach(product => { %>
+                <option value="<%= product.id %>" 
+                        data-name="<%= product.name %>" 
+                        data-metal="<%= product.metal_type || '' %>"
+                        data-purity="<%= product.purity || 'standard' %>"
+                        data-weight="<%= product.weight || 0 %>"
+                        data-stock="<%= product.stock_quantity %>">
+                  <%= product.name %> (<%= product.metal_type || 'N/A' %>, <%= product.purity || 'standard' %>, Stock: <%= product.stock_quantity %> units)
+                </option>
+              <% }) %>
+            <% } %>
+          </select>
+          <p class="text-xs text-slate-600 mt-1">Select a jewelry item to add to the order</p>
+        </div>
+
+        <!-- Product Info Display -->
+        <div id="productInfo" style="display: none;" class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 mb-6 border border-blue-200">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <p class="text-xs text-slate-600 font-semibold">Metal Type</p>
+              <p class="text-sm font-bold text-slate-900" id="infoMetal">-</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-600 font-semibold">Purity</p>
+              <p class="text-sm font-bold text-slate-900" id="infoPurity">-</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-600 font-semibold">Product Weight</p>
+              <p class="text-sm font-bold text-slate-900" id="infoWeight">- g</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-600 font-semibold">Today's Rate</p>
+              <p class="text-sm font-bold text-purple-600" id="infoRate">Loading...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weight Input -->
+        <div id="weightSection" style="display: none;" class="mb-6">
+          <label for="weight_in_grams" class="block text-sm font-bold text-slate-900 mb-2">
+            Weight in Grams <span class="text-red-600">*</span>
+          </label>
+          <div class="flex gap-2">
+            <input type="number"
+                   id="weight_in_grams"
+                   name="weight_in_grams"
+                   min="0.001"
+                   step="any"
+                   value="0"
+                   class="flex-1 px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                   placeholder="Enter weight in grams"
+                   oninput="updatePrice()">
+            <button type="button" 
+                    onclick="addOrderItem()" 
+                    class="px-6 py-3 bg-amber-600 text-white font-semibold rounded-lg hover:bg-amber-700 transition-colors">
+              <i class="fas fa-plus mr-1"></i> Add
+            </button>
+          </div>
+          <p class="text-xs text-slate-600 mt-1">Enter the weight of the item in grams</p>
+        </div>
+
+        <!-- Price Preview -->
+        <div id="pricePreview" style="display: none;" class="mb-6 p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg border border-amber-200">
+          <div class="flex justify-between items-center">
+            <div>
+              <p class="text-xs text-slate-600">Calculated Price</p>
+              <p class="text-3xl font-bold text-amber-600">₹<span id="previewPrice">0.00</span></p>
+            </div>
+            <div class="text-right text-sm text-slate-600">
+              <p><span id="previewWeight">0</span>g × ₹<span id="previewRate2">0</span>/g</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items Table -->
+        <div class="bg-slate-50 rounded-lg overflow-hidden" id="itemsContainer" style="display: none;">
+          <table class="w-full" id="orderItems">
+            <thead class="bg-slate-900">
+              <tr>
+                <th class="px-4 py-3 text-left text-sm font-bold text-white">Product</th>
+                <th class="px-4 py-3 text-center text-sm font-bold text-white">Metal</th>
+                <th class="px-4 py-3 text-center text-sm font-bold text-white">Weight (g)</th>
+                <th class="px-4 py-3 text-center text-sm font-bold text-white">Rate/g</th>
+                <th class="px-4 py-3 text-right text-sm font-bold text-white">Total</th>
+                <th class="px-4 py-3 text-center text-sm font-bold text-white">Action</th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody">
+            </tbody>
+          </table>
+        </div>
+        <input type="hidden" name="items" id="itemsJson" value="[]">
+      </div>
+
+      <!-- Pricing Section -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg p-6 mb-8 border border-amber-200">
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-700 font-semibold">Subtotal:</span>
+            <span class="text-xl font-bold text-slate-900">₹<span id="subtotal">0.00</span></span>
+          </div>
+          <div class="border-t border-amber-300 pt-3">
+            <label for="discount" class="block text-sm font-bold text-slate-900 mb-2">Discount Amount (₹)</label>
+            <input type="number" 
+                   name="discount" 
+                   id="discount" 
+                   min="0" 
+                   step="0.01"
+                   value="0"
+                   class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                   oninput="updateTotal()">
+          </div>
+          <div class="border-t border-amber-300 pt-3">
+            <div class="flex justify-between items-center">
+              <span class="text-lg font-bold text-slate-900">Final Amount:</span>
+              <span class="text-3xl font-bold text-amber-600">₹<span id="finalAmount">0.00</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Details Section -->
+      <div class="border-t border-slate-200 pt-8 mb-8">
+        <h2 class="text-xl font-bold text-slate-900 mb-4">
+          <i class="fas fa-credit-card text-amber-600 mr-2"></i> Payment Details
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Payment Method -->
+          <div>
+            <label for="payment_method" class="block text-sm font-bold text-slate-900 mb-2">
+              Payment Method <span class="text-red-600">*</span>
+            </label>
+            <select name="payment_method" 
+                    id="payment_method" 
+                    required
+                    class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent bg-white">
+              <option value="">-- Select Payment Method --</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="cheque">Cheque</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="upi">UPI</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="flex gap-3">
+        <button type="submit" 
+                class="flex-1 px-6 py-3 bg-gradient-to-r from-amber-600 to-amber-700 text-white font-semibold rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105">
+          <i class="fas fa-check mr-2"></i> Create Order
+        </button>
+        <a href="/orders" 
+           class="flex-1 px-6 py-3 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300 transition-colors text-center">
+          <i class="fas fa-times mr-2"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<script>
+  let orderItems = [];
+  let currentMetalType = null;
+  let currentPurity = null;
+  let currentRatePerGram = 0;
+
+  function updateProductInfo() {
+    const productSelect = document.getElementById('product_id');
+    const selectedOption = productSelect.options[productSelect.selectedIndex];
+    
+    if (!productSelect.value) {
+      document.getElementById('productInfo').style.display = 'none';
+      document.getElementById('weightSection').style.display = 'none';
+      document.getElementById('pricePreview').style.display = 'none';
+      return;
+    }
+
+    const metalType = selectedOption.dataset.metal;
+    const purity = selectedOption.dataset.purity || 'standard';
+    const weight = selectedOption.dataset.weight;
+    
+    currentMetalType = metalType;
+    currentPurity = purity;
+    
+    document.getElementById('infoMetal').textContent = metalType || 'N/A';
+    document.getElementById('infoPurity').textContent = purity.toUpperCase();
+    document.getElementById('infoWeight').textContent = weight + ' g';
+    document.getElementById('productInfo').style.display = 'block';
+    document.getElementById('weightSection').style.display = 'block';
+    document.getElementById('pricePreview').style.display = 'block';
+    document.getElementById('weight_in_grams').value = weight;
+
+    // Fetch today's rate for this metal + purity
+    fetchRatePerGram(metalType, purity);
+    updatePrice();
+  }
+
+  function fetchRatePerGram(metalType, purity) {
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Show loading state
+    document.getElementById('infoRate').textContent = 'Loading...';
+    document.getElementById('infoRate').className = 'text-sm font-bold text-blue-600';
+    
+    fetch(`/api/metal-rate/${encodeURIComponent(metalType)}/${encodeURIComponent(purity)}/${today}`)
+      .then(response => {
+        if (response.status === 404) {
+          document.getElementById('infoRate').textContent = '❌ No rate set';
+          document.getElementById('infoRate').className = 'text-sm font-bold text-red-600';
+          currentRatePerGram = 0;
+          updatePrice();
+          return null;
+        }
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data && data.rate_per_gram) {
+          currentRatePerGram = data.rate_per_gram;
+          document.getElementById('infoRate').textContent = '₹' + data.rate_per_gram.toFixed(2) + '/g';
+          document.getElementById('infoRate').className = 'text-sm font-bold text-purple-600';
+          updatePrice();
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching rate:', error);
+        document.getElementById('infoRate').textContent = 'Error loading rate';
+        document.getElementById('infoRate').className = 'text-sm font-bold text-red-600';
+        currentRatePerGram = 0;
+        updatePrice();
+      });
+  }
+
+  function updatePrice() {
+    try {
+      const weightInput = document.getElementById('weight_in_grams');
+      if (!weightInput) return;
+      
+      const weight = parseFloat(weightInput.value) || 0;
+      const price = weight * currentRatePerGram;
+      
+      const previewWeightEl = document.getElementById('previewWeight');
+      const previewRateEl = document.getElementById('previewRate2');
+      const previewPriceEl = document.getElementById('previewPrice');
+      
+      if (previewWeightEl) previewWeightEl.textContent = weight.toFixed(2);
+      if (previewRateEl) previewRateEl.textContent = currentRatePerGram.toFixed(2);
+      if (previewPriceEl) previewPriceEl.textContent = price.toFixed(2);
+    } catch (error) {
+      console.error('Error in updatePrice:', error);
+    }
+  }
+
+  function addOrderItem() {
+    const productSelect = document.getElementById('product_id');
+    const weightInput = document.getElementById('weight_in_grams');
+    
+    const productId = productSelect.value;
+    const weight = parseFloat(weightInput.value) || 0;
+    
+    console.log('=== ADDING ITEM ===');
+    console.log('Product ID:', productId);
+    console.log('Weight:', weight);
+    console.log('Current Rate Per Gram:', currentRatePerGram);
+    
+    if (!productId) {
+      alert('Please select a product');
+      return;
+    }
+
+    if (weight <= 0) {
+      alert('Weight must be greater than 0');
+      return;
+    }
+
+    if (currentRatePerGram <= 0) {
+      alert('No rate set for today. Please set the rate in Metal Rates section.');
+      return;
+    }
+
+    const selectedOption = productSelect.options[productSelect.selectedIndex];
+    const productName = selectedOption.dataset.name;
+    const metalType = selectedOption.dataset.metal;
+    const purity = selectedOption.dataset.purity || 'standard';
+
+    // Check if product already in order
+    const existingItem = orderItems.find(item => item.productId === productId);
+    if (existingItem) {
+      alert('This product is already in your order. Remove it first to add again.');
+      return;
+    }
+
+    const itemPrice = weight * currentRatePerGram;
+    const item = {
+      product_id: productId,
+      productId,
+      productName,
+      metalType,
+      purity,
+      weight_in_grams: weight,
+      weightInGrams: weight,
+      rate_per_gram: currentRatePerGram,
+      ratePerGram: currentRatePerGram,
+      price: itemPrice,
+      total: itemPrice
+    };
+
+    orderItems.push(item);
+    console.log('Item added to array:', item);
+    console.log('Total items now:', orderItems.length);
+    
+    renderOrderItems();
+    
+    // Reset inputs
+    productSelect.value = '';
+    document.getElementById('productInfo').style.display = 'none';
+    document.getElementById('weightSection').style.display = 'none';
+    document.getElementById('pricePreview').style.display = 'none';
+    updateTotal();
+    
+    alert('✓ Item added to order!');
+    console.log('✓ Order items after adding:', orderItems);
+  }
+
+  function removeOrderItem(index) {
+    orderItems.splice(index, 1);
+    renderOrderItems();
+    updateTotal();
+  }
+
+  function renderOrderItems() {
+    const container = document.getElementById('itemsContainer');
+    const tbody = document.getElementById('itemsBody');
+    
+    tbody.innerHTML = '';
+
+    if (orderItems.length === 0) {
+      container.style.display = 'none';
+      document.getElementById('itemsJson').value = '[]';
+      console.log('No items, hiding container');
+      return;
+    }
+
+    container.style.display = 'block';
+
+    orderItems.forEach((item, index) => {
+      const row = document.createElement('tr');
+      row.className = index % 2 === 0 ? 'bg-white' : 'bg-slate-100';
+      row.innerHTML = `
+        <td class="px-4 py-3 font-semibold text-slate-900">${item.productName}</td>
+        <td class="px-4 py-3 text-center text-slate-600">${item.metalType || 'N/A'} ${item.purity ? item.purity.toUpperCase() : ''}</td>
+        <td class="px-4 py-3 text-center text-slate-600">${item.weightInGrams.toFixed(2)}g</td>
+        <td class="px-4 py-3 text-center text-slate-600">₹${item.ratePerGram.toFixed(2)}</td>
+        <td class="px-4 py-3 text-right font-semibold text-slate-900">₹${item.total.toFixed(2)}</td>
+        <td class="px-4 py-3 text-center">
+          <button type="button" onclick="removeOrderItem(${index})" class="text-red-600 hover:text-red-700 font-semibold">
+            <i class="fas fa-trash"></i>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+
+    // Update hidden JSON input with serialized items
+    const jsonString = JSON.stringify(orderItems);
+    const jsonField = document.getElementById('itemsJson');
+    jsonField.value = jsonString;
+    console.log('=== ITEMS JSON UPDATED ===');
+    console.log('JSON String:', jsonString);
+    console.log('JSON Field value:', jsonField.value);
+    console.log('Field exists:', !!jsonField);
+    console.log('Field name attribute:', jsonField.getAttribute('name'));
+  }
+
+  function updateTotal() {
+    const subtotal = orderItems.reduce((sum, item) => sum + item.total, 0);
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const finalAmount = Math.max(0, subtotal - discount);
+
+    document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+    document.getElementById('finalAmount').textContent = finalAmount.toFixed(2);
+  }
+
+  function validateForm(e) {
+    console.log('validateForm called');
+    try {
+      const customerId = document.getElementById('customer_id').value;
+      const paymentMethod = document.getElementById('payment_method').value;
+      const itemsJsonField = document.getElementById('itemsJson');
+      
+      console.log('=== FORM VALIDATION DEBUG ===');
+      console.log('Customer ID:', customerId);
+      console.log('Payment Method:', paymentMethod);
+      console.log('Order Items Count:', orderItems.length);
+      console.log('Items JSON field value:', itemsJsonField.value);
+      console.log('Items JSON parsed:', JSON.parse(itemsJsonField.value || '[]'));
+
+      // Validation checks
+      if (!customerId) {
+        console.log('❌ Validation failed: no customer selected');
+        alert('Please select a customer');
+        return false;
+      }
+
+      if (orderItems.length === 0) {
+        console.log('❌ Validation failed: no items in order');
+        alert('Please add at least one item to the order');
+        return false;
+      }
+
+      if (!paymentMethod) {
+        console.log('❌ Validation failed: no payment method selected');
+        alert('Please select a payment method');
+        return false;
+      }
+
+      // Verify itemsJson is properly populated
+      const itemsJsonValue = itemsJsonField.value || '[]';
+      if (itemsJsonValue === '[]' || itemsJsonValue === '') {
+        console.log('❌ Validation failed: itemsJson is empty');
+        alert('No items in order. Please add items to your order first.');
+        return false;
+      }
+
+      console.log('✓ All validations passed, form will submit');
+      return true;
+    } catch (error) {
+      console.error('❌ Validation error:', error);
+      console.error('Error stack:', error.stack);
+      alert('An error occurred while validating the form: ' + error.message);
+      return false;
+    }
+  }
+</script>
+
+<%- include('footer') %>

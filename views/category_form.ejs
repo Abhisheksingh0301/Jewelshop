@@ -1,0 +1,157 @@
+<%- include('header') %>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Breadcrumb -->
+    <div class="mb-8">
+      <a href="/categories" class="text-blue-600 hover:text-blue-700 flex items-center text-sm">
+        <i class="fas fa-arrow-left mr-2"></i> Back to Categories
+      </a>
+    </div>
+
+    <div class="max-w-2xl mx-auto">
+      <!-- Form Header -->
+      <div class="mb-8">
+        <div class="flex items-center">
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+            <i class="fas fa-tag text-3xl text-blue-600"></i>
+          </div>
+          <div>
+            <h1 class="text-3xl font-bold text-slate-900"><%= title %></h1>
+            <p class="text-slate-600 mt-1">Fill in the details below</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="mb-6 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg flex items-start">
+          <i class="fas fa-exclamation-circle mr-3 mt-0.5"></i>
+          <div>
+            <p class="font-semibold">Error</p>
+            <p class="text-sm"><%= error %></p>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- Form -->
+      <form action="<%= category.id ? '/categories/' + category.id : '/categories' %>" 
+            method="POST" 
+            class="bg-white rounded-lg shadow-lg p-8 space-y-6"
+            onsubmit="return validateForm()">
+
+        <!-- Name Field -->
+        <div>
+          <label for="name" class="block text-sm font-semibold text-slate-900 mb-2">
+            <i class="fas fa-tag mr-2 text-blue-600"></i>Category Name *
+          </label>
+          <input 
+            type="text" 
+            id="name"
+            name="name" 
+            value="<%= category.name || '' %>" 
+            required
+            maxlength="100"
+            placeholder="e.g., Jewelry, Rings, Necklaces"
+            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+            oninput="updateCharCount('nameCount', this.value.length, 100)"
+          >
+          <div class="flex justify-between items-center mt-2">
+            <p class="text-xs text-slate-500"><i class="fas fa-info-circle mr-1"></i>Max 100 characters</p>
+            <span id="nameCount" class="text-xs text-slate-500">0/100</span>
+          </div>
+        </div>
+
+        <!-- Description Field -->
+        <div>
+          <label for="description" class="block text-sm font-semibold text-slate-900 mb-2">
+            <i class="fas fa-align-left mr-2 text-blue-600"></i>Description
+          </label>
+          <textarea 
+            id="description"
+            name="description" 
+            rows="4"
+            maxlength="500"
+            placeholder="Enter category description..."
+            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors resize-none"
+            oninput="updateCharCount('descCount', this.value.length, 500)"
+          ><%= category.description || '' %></textarea>
+          <div class="flex justify-between items-center mt-2">
+            <p class="text-xs text-slate-500"><i class="fas fa-info-circle mr-1"></i>Max 500 characters</p>
+            <span id="descCount" class="text-xs text-slate-500">0/500</span>
+          </div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex gap-3 pt-2">
+          <button 
+            type="submit" 
+            class="flex-1 inline-flex justify-center items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold py-3 px-4 rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105"
+          >
+            <i class="fas fa-check"></i>
+            <%= category.id ? 'Update Category' : 'Create Category' %>
+          </button>
+          <a 
+            href="/categories" 
+            class="flex-1 inline-flex justify-center items-center gap-2 bg-slate-100 text-slate-900 font-semibold py-3 px-4 rounded-lg hover:bg-slate-200 transition-colors"
+          >
+            <i class="fas fa-times"></i>
+            Cancel
+          </a>
+        </div>
+
+        <!-- Required Fields Note -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <p class="text-sm text-blue-800">
+            <i class="fas fa-asterisk text-red-600 mr-2"></i>
+            <span class="font-semibold">Required field marked with asterisk (*)</span>
+          </p>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // Update character count display
+    function updateCharCount(elementId, current, max) {
+      document.getElementById(elementId).textContent = current + '/' + max;
+    }
+
+    // Form validation
+    function validateForm() {
+      const name = document.getElementById('name').value.trim();
+      
+      if (!name) {
+        alert('❌ Please enter a category name');
+        return false;
+      }
+      
+      if (name.length > 100) {
+        alert('❌ Category name must not exceed 100 characters');
+        return false;
+      }
+      
+      return true;
+    }
+
+    // Initialize character counts
+    document.addEventListener('DOMContentLoaded', function() {
+      const nameInput = document.getElementById('name');
+      const descInput = document.getElementById('description');
+      
+      if (nameInput) {
+        updateCharCount('nameCount', nameInput.value.length, 100);
+      }
+      if (descInput) {
+        updateCharCount('descCount', descInput.value.length, 500);
+      }
+    });
+
+    // Trim input on blur
+    document.querySelectorAll('input, textarea').forEach(input => {
+      input.addEventListener('blur', function() {
+        this.value = this.value.trim();
+      });
+    });
+  </script>
+
+  <%- include('footer') %>

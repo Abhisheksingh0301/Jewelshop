@@ -1,0 +1,151 @@
+<%- include('header') %>
+
+<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Breadcrumb -->
+  <div class="mb-8">
+    <a href="/" class="inline-flex items-center text-purple-600 hover:text-purple-700 mb-4">
+      <i class="fas fa-chevron-left mr-2"></i> Back to Dashboard
+    </a>
+    <h1 class="text-4xl font-bold text-slate-900">
+      <i class="fas fa-chart-line text-purple-600 mr-2"></i> Metal Rates Per Gram
+    </h1>
+    <p class="text-slate-600 mt-2">Manage daily rates for different metals in your jewelry shop</p>
+  </div>
+
+  <!-- Description Card -->
+  <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-8">
+    <div class="flex items-start gap-3">
+      <i class="fas fa-info-circle text-blue-600 mt-1"></i>
+      <div>
+        <h3 class="font-semibold text-blue-900">How Weight-Based Pricing Works</h3>
+        <p class="text-blue-800 text-sm mt-1">
+          When you create an order, the system automatically calculates the price by multiplying the weight in grams 
+          by the current rate per gram for that metal type. Make sure to update the rates daily!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Rate Button -->
+  <div class="mb-8">
+    <a href="/metal-rates/new" 
+       class="inline-flex items-center px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors">
+      <i class="fas fa-plus mr-2"></i> Add New Rate
+    </a>
+  </div>
+
+  <!-- Current Rates Summary -->
+  <div class="bg-white rounded-lg shadow-lg border border-slate-200 mb-8">
+    <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-4">
+      <h2 class="text-xl font-bold text-white">Today's Rates (<%= today %>)</h2>
+    </div>
+    <div class="p-6">
+      <% 
+        const todayRates = allRates.filter(r => r.rate_date === today);
+        if (todayRates.length > 0) { 
+      %>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <% todayRates.forEach(rate => { %>
+            <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4 border border-purple-200">
+              <div class="flex justify-between items-start mb-3">
+                <div>
+                  <h4 class="font-bold text-slate-900 text-lg">
+                    <%= rate.metal_type.charAt(0).toUpperCase() + rate.metal_type.slice(1) %><%= rate.purity ? ' ' + rate.purity.toUpperCase() : '' %>
+                  </h4>
+                  <p class="text-sm text-slate-600">Rate per gram</p>
+                </div>
+                <span class="text-2xl font-bold text-purple-600">₹<%= rate.rate_per_gram.toFixed(2) %></span>
+              </div>
+              <div class="flex gap-2 text-xs">
+                <a href="/metal-rates/edit/<%= rate.id %>" 
+                   class="flex-1 px-3 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 text-center transition-colors">
+                  <i class="fas fa-edit mr-1"></i> Edit
+                </a>
+                <form action="/metal-rates/delete/<%= rate.id %>" method="POST" class="flex-1" 
+                      onsubmit="return confirm('Delete this rate?')">
+                  <button type="submit" class="w-full px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors">
+                    <i class="fas fa-trash mr-1"></i> Delete
+                  </button>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="text-center py-8">
+          <i class="fas fa-exclamation-triangle text-yellow-500 text-3xl mb-3 block"></i>
+          <p class="text-slate-600 font-semibold">No rates set for today</p>
+          <p class="text-slate-500 text-sm mt-1">
+            <a href="/metal-rates/new" class="text-purple-600 hover:text-purple-700 underline">Add today's rates</a> 
+            to start creating orders
+          </p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- All Rates History -->
+  <div class="bg-white rounded-lg shadow-lg border border-slate-200">
+    <div class="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-4">
+      <h2 class="text-xl font-bold text-white">Rate History</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-slate-50 border-b border-slate-200">
+          <tr>
+            <th class="px-6 py-3 text-left text-sm font-bold text-slate-900">Metal Type</th>
+            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Purity</th>
+            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Rate per Gram (₹)</th>
+            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Date</th>
+            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <% if (allRates && allRates.length > 0) { %>
+            <% allRates.forEach((rate, index) => { %>
+              <tr class="<%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50' %> hover:bg-blue-50 transition-colors">
+                <td class="px-6 py-4">
+                  <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full font-semibold text-sm">
+                    <%= rate.metal_type.charAt(0).toUpperCase() + rate.metal_type.slice(1) %>
+                  </span>
+                  <% if (rate.is_today) { %>
+                    <span class="ml-2 px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-semibold">Today</span>
+                  <% } %>
+                </td>
+                <td class="px-6 py-4 text-center text-slate-600 font-semibold">
+                  <%= rate.purity ? rate.purity.toUpperCase() : 'Standard' %>
+                </td>
+                <td class="px-6 py-4 text-center font-semibold text-lg text-purple-600">
+                  ₹<%= rate.rate_per_gram.toFixed(2) %>
+                </td>
+                <td class="px-6 py-4 text-center text-slate-600">
+                  <%= new Date(rate.rate_date).toLocaleDateString('en-IN') %>
+                </td>
+                <td class="px-6 py-4 text-center space-x-2">
+                  <a href="/metal-rates/edit/<%= rate.id %>" 
+                     class="inline-flex items-center px-3 py-1.5 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <form action="/metal-rates/delete/<%= rate.id %>" method="POST" class="inline" 
+                        onsubmit="return confirm('Delete this rate?')">
+                    <button type="submit" class="inline-flex items-center px-3 py-1.5 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="4" class="px-6 py-8 text-center text-slate-500">
+                No metal rates defined yet. <a href="/metal-rates/new" class="text-purple-600 hover:underline">Add your first rate</a>
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<%- include('footer') %>

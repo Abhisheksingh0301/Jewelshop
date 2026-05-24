@@ -1,0 +1,169 @@
+<!-- views/customer_form-improved.ejs -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100">
+  <%- include('header') %>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Breadcrumb -->
+    <div class="mb-8">
+      <a href="/customers" class="text-blue-600 hover:text-blue-700 flex items-center text-sm">
+        <i class="fas fa-arrow-left mr-2"></i> Back to Customers
+      </a>
+    </div>
+
+    <div class="max-w-2xl mx-auto">
+      <!-- Form Header -->
+      <div class="mb-8">
+        <div class="flex items-center">
+          <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+            <i class="fas fa-user-circle text-3xl text-blue-600"></i>
+          </div>
+          <div>
+            <h1 class="text-3xl font-bold text-slate-900"><%= title %></h1>
+            <p class="text-slate-600 mt-1">Fill in the customer details below</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="mb-6 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg flex items-start">
+          <i class="fas fa-exclamation-circle mr-3 mt-0.5"></i>
+          <div>
+            <p class="font-semibold">Error</p>
+            <p class="text-sm"><%= error %></p>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- Form -->
+      <form action="<%= customer.id ? '/customers/' + customer.id : '/customers' %>" 
+            method="POST" 
+            class="bg-white rounded-lg shadow-lg p-8 space-y-6">
+
+        <!-- Name Field -->
+        <div>
+          <label for="name" class="block text-sm font-semibold text-slate-900 mb-2">
+            <i class="fas fa-user mr-2 text-blue-600"></i>Customer Name *
+          </label>
+          <input 
+            type="text" 
+            id="name"
+            name="name" 
+            value="<%= customer.name || '' %>" 
+            required
+            maxlength="100"
+            placeholder="Enter customer name"
+            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+          >
+          <p class="text-xs text-slate-500 mt-1"><i class="fas fa-info-circle mr-1"></i>Max 100 characters</p>
+        </div>
+
+        <!-- Phone Field -->
+        <div>
+          <label for="phone" class="block text-sm font-semibold text-slate-900 mb-2">
+            <i class="fas fa-phone mr-2 text-blue-600"></i>Phone Number
+          </label>
+          <input 
+            type="tel" 
+            id="phone"
+            name="phone" 
+            value="<%= customer.phone || '' %>"
+            placeholder="e.g., +91 98765 43210"
+            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+          >
+          <p class="text-xs text-slate-500 mt-1"><i class="fas fa-info-circle mr-1"></i>Use digits, spaces, dashes, or parentheses (6-20 characters)</p>
+        </div>
+
+        <!-- Email Field -->
+        <div>
+          <label for="email" class="block text-sm font-semibold text-slate-900 mb-2">
+            <i class="fas fa-envelope mr-2 text-blue-600"></i>Email
+          </label>
+          <input 
+            type="email" 
+            id="email"
+            name="email" 
+            value="<%= customer.email || '' %>"
+            placeholder="customer@example.com"
+            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+          >
+          <p class="text-xs text-slate-500 mt-1"><i class="fas fa-info-circle mr-1"></i>Must be a valid email address</p>
+        </div>
+
+        <!-- Address Field -->
+        <div>
+          <label for="address" class="block text-sm font-semibold text-slate-900 mb-2">
+            <i class="fas fa-map-pin mr-2 text-blue-600"></i>Address
+          </label>
+          <textarea 
+            id="address"
+            name="address" 
+            rows="3"
+            maxlength="300"
+            placeholder="Enter customer address..."
+            class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors resize-none"
+          ><%= customer.address || '' %></textarea>
+          <p class="text-xs text-slate-500 mt-1"><i class="fas fa-info-circle mr-1"></i>Max 300 characters</p>
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex gap-4 pt-4">
+          <button 
+            type="submit" 
+            class="flex-1 inline-flex justify-center items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold py-3 px-4 rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105"
+          >
+            <i class="fas fa-check"></i>
+            <%= customer.id ? 'Update Customer' : 'Create Customer' %>
+          </button>
+          <a 
+            href="/customers" 
+            class="flex-1 inline-flex justify-center items-center gap-2 bg-slate-100 text-slate-900 font-semibold py-3 px-4 rounded-lg hover:bg-slate-200 transition-colors"
+          >
+            <i class="fas fa-times"></i>
+            Cancel
+          </a>
+        </div>
+
+        <!-- Required Fields Note -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <p class="text-sm text-blue-800">
+            <i class="fas fa-asterisk text-red-600 mr-2"></i>
+            <span class="font-semibold">Required fields</span> are marked with an asterisk (*)
+          </p>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // Form validation and enhancement
+    document.querySelector('form').addEventListener('submit', function(e) {
+      const name = document.getElementById('name').value.trim();
+      
+      if (!name) {
+        e.preventDefault();
+        alert('Please enter customer name');
+        return;
+      }
+    });
+
+    // Trim input on change
+    document.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"], textarea').forEach(input => {
+      input.addEventListener('blur', function() {
+        this.value = this.value.trim();
+      });
+    });
+  </script>
+
+  <%- include('footer') %>
+</body>
+</html>

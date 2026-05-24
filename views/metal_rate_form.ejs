@@ -1,0 +1,202 @@
+<%- include('header') %>
+
+<main class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <!-- Breadcrumb -->
+  <div class="mb-8">
+    <a href="/metal-rates" class="inline-flex items-center text-purple-600 hover:text-purple-700 mb-4">
+      <i class="fas fa-chevron-left mr-2"></i> Back to Metal Rates
+    </a>
+    <h1 class="text-4xl font-bold text-slate-900">
+      <% if (isEdit) { %>
+        <i class="fas fa-edit text-purple-600 mr-2"></i> Edit Metal Rate
+      <% } else { %>
+        <i class="fas fa-plus text-purple-600 mr-2"></i> Add New Metal Rate
+      <% } %>
+    </h1>
+    <p class="text-slate-600 mt-2">
+      <% if (isEdit) { %>
+        Update the rate per gram for this metal
+      <% } else { %>
+        Set the rate per gram for a metal type
+      <% } %>
+    </p>
+  </div>
+
+  <!-- Error Alert -->
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="mb-6 p-4 bg-red-100 border border-red-400 rounded-lg flex items-start gap-3">
+      <i class="fas fa-exclamation-circle text-red-600 mt-0.5"></i>
+      <div>
+        <h3 class="font-semibold text-red-800">Error</h3>
+        <p class="text-red-700"><%= error %></p>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Form Card -->
+  <div class="bg-white rounded-lg shadow-lg border border-slate-200 overflow-hidden">
+    <div class="bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-4">
+      <h2 class="text-xl font-bold text-white">
+        <% if (isEdit) { %>
+          Update rate details
+        <% } else { %>
+          Enter rate information
+        <% } %>
+      </h2>
+    </div>
+
+    <form action="<% if (isEdit) { %>/metal-rates/edit/<%= rate.id %><% } else { %>/metal-rates<% } %>" 
+          method="POST" 
+          class="p-8" 
+          onsubmit="return validateForm()">
+      
+      <!-- Metal Type -->
+      <div class="mb-6">
+        <label for="metal_type" class="block text-sm font-bold text-slate-900 mb-2">
+          <i class="fas fa-crown text-purple-600 mr-2"></i> Metal Type <span class="text-red-600">*</span>
+        </label>
+        <select name="metal_type" 
+                id="metal_type" 
+                required 
+                class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white">
+          <option value="">-- Select Metal Type --</option>
+          <option value="gold" <%= rate && rate.metal_type === 'gold' ? 'selected' : '' %>>Gold</option>
+          <option value="silver" <%= rate && rate.metal_type === 'silver' ? 'selected' : '' %>>Silver</option>
+          <option value="platinum" <%= rate && rate.metal_type === 'platinum' ? 'selected' : '' %>>Platinum</option>
+          <option value="copper" <%= rate && rate.metal_type === 'copper' ? 'selected' : '' %>>Copper</option>
+          <option value="bronze" <%= rate && rate.metal_type === 'bronze' ? 'selected' : '' %>>Bronze</option>
+          <option value="alloy" <%= rate && rate.metal_type === 'alloy' ? 'selected' : '' %>>Alloy</option>
+        </select>
+        <p class="text-xs text-slate-600 mt-1">Select the type of metal</p>
+      </div>
+
+      <!-- Purity / Quality -->
+      <div class="mb-6">
+        <label for="purity" class="block text-sm font-bold text-slate-900 mb-2">
+          <i class="fas fa-certificate text-purple-600 mr-2"></i> Purity / Quality <span class="text-red-600">*</span>
+        </label>
+        <select name="purity" 
+                id="purity" 
+                required 
+                class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white">
+          <option value="">-- Select Purity --</option>
+          <option value="18k" <%= rate && rate.purity === '18k' ? 'selected' : '' %>>18K</option>
+          <option value="22k" <%= rate && rate.purity === '22k' ? 'selected' : '' %>>22K</option>
+          <option value="24k" <%= rate && rate.purity === '24k' ? 'selected' : '' %>>24K</option>
+          <option value="925" <%= rate && rate.purity === '925' ? 'selected' : '' %>>925</option>
+          <option value="950" <%= rate && rate.purity === '950' ? 'selected' : '' %>>950</option>
+          <option value="standard" <%= rate && rate.purity === 'standard' ? 'selected' : '' %>>Standard</option>
+        </select>
+        <p class="text-xs text-slate-600 mt-1">Select the purity or quality for this metal rate</p>
+      </div>
+
+      <!-- Rate Per Gram -->
+      <div class="mb-6">
+        <label for="rate_per_gram" class="block text-sm font-bold text-slate-900 mb-2">
+          <i class="fas fa-rupee-sign text-green-600 mr-2"></i> Rate Per Gram (₹) <span class="text-red-600">*</span>
+        </label>
+        <input type="number" 
+               name="rate_per_gram" 
+               id="rate_per_gram" 
+               required 
+               step="0.01"
+               min="0"
+               class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+               placeholder="0.00"
+               value="<%= rate && rate.rate_per_gram ? rate.rate_per_gram : '' %>"
+               oninput="updatePreview()">
+        <p class="text-xs text-slate-600 mt-1">Price per gram in Indian Rupees</p>
+      </div>
+
+      <!-- Date -->
+      <div class="mb-6">
+        <label for="rate_date" class="block text-sm font-bold text-slate-900 mb-2">
+          <i class="fas fa-calendar text-blue-600 mr-2"></i> Rate Date <span class="text-red-600">*</span>
+        </label>
+        <input type="date" 
+               name="rate_date" 
+               id="rate_date" 
+               required 
+               class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+               value="<%= rate && rate.rate_date ? rate.rate_date : '' %>">
+        <p class="text-xs text-slate-600 mt-1">The date this rate applies to</p>
+      </div>
+
+      <!-- Calculator Preview -->
+      <div class="mb-8 p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border border-purple-200">
+        <h3 class="font-bold text-slate-900 mb-3">
+          <i class="fas fa-calculator text-purple-600 mr-2"></i> Price Calculator Preview
+        </h3>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-xs text-slate-600">Example: 10g of metal</p>
+            <p class="text-2xl font-bold text-purple-600">₹<span id="preview">0.00</span></p>
+          </div>
+          <div class="bg-white rounded p-3">
+            <p class="text-xs text-slate-600">10 grams × <span id="previewRate">0.00</span>/g = <span id="previewTotal">₹0.00</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="flex gap-4">
+        <button type="submit" 
+                class="flex-1 px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center gap-2">
+          <i class="fas fa-save"></i>
+          <% if (isEdit) { %>
+            Update Rate
+          <% } else { %>
+            Add Rate
+          <% } %>
+        </button>
+        <a href="/metal-rates" 
+           class="flex-1 px-6 py-3 bg-slate-300 text-slate-900 font-semibold rounded-lg hover:bg-slate-400 transition-colors flex items-center justify-center gap-2">
+          <i class="fas fa-times"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<script>
+function validateForm() {
+  const metalType = document.getElementById('metal_type').value;
+  const purity = document.getElementById('purity').value;
+  const rate = document.getElementById('rate_per_gram').value;
+  const date = document.getElementById('rate_date').value;
+
+  if (!metalType) {
+    alert('Please select a metal type');
+    return false;
+  }
+  if (!purity) {
+    alert('Please select a purity/quality');
+    return false;
+  }
+  if (!rate || parseFloat(rate) <= 0) {
+    alert('Please enter a valid rate per gram');
+    return false;
+  }
+  if (!date) {
+    alert('Please select a date');
+    return false;
+  }
+
+  return true;
+}
+
+function updatePreview() {
+  const rate = parseFloat(document.getElementById('rate_per_gram').value) || 0;
+  const grams = 10;
+  const total = (rate * grams).toFixed(2);
+  
+  document.getElementById('preview').textContent = total;
+  document.getElementById('previewRate').textContent = rate.toFixed(2);
+  document.getElementById('previewTotal').textContent = '₹' + total;
+}
+
+// Initialize preview on load
+window.addEventListener('DOMContentLoaded', updatePreview);
+</script>
+
+<%- include('footer') %>
