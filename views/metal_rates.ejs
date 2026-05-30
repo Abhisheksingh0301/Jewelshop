@@ -89,62 +89,67 @@
     <div class="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-4">
       <h2 class="text-xl font-bold text-white">Rate History</h2>
     </div>
-    <div class="overflow-x-auto">
-      <table class="w-full">
-        <thead class="bg-slate-50 border-b border-slate-200">
-          <tr>
-            <th class="px-6 py-3 text-left text-sm font-bold text-slate-900">Metal Type</th>
-            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Purity</th>
-            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Rate per Gram (₹)</th>
-            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Date</th>
-            <th class="px-6 py-3 text-center text-sm font-bold text-slate-900">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-200">
-          <% if (allRates && allRates.length > 0) { %>
-            <% allRates.forEach((rate, index) => { %>
-              <tr class="<%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50' %> hover:bg-blue-50 transition-colors">
-                <td class="px-6 py-4">
-                  <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full font-semibold text-sm">
+    <table class="w-full">
+      <thead class="bg-slate-50 border-b border-slate-200">
+        <tr>
+          <th class="px-4 sm:px-6 py-3 text-left text-sm font-bold text-slate-900">Metal</th>
+          <th class="hidden sm:table-cell px-6 py-3 text-center text-sm font-bold text-slate-900">Purity</th>
+          <th class="px-4 sm:px-6 py-3 text-right text-sm font-bold text-slate-900">Rate/gram (₹)</th>
+          <th class="hidden md:table-cell px-6 py-3 text-center text-sm font-bold text-slate-900">Date</th>
+          <th class="px-4 sm:px-6 py-3 text-center text-sm font-bold text-slate-900">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        <% if (allRates && allRates.length > 0) { %>
+          <% allRates.forEach((rate, index) => { %>
+            <tr class="<%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50' %> hover:bg-blue-50 transition-colors">
+              <td class="px-4 sm:px-6 py-4">
+                <div>
+                  <span class="px-2 sm:px-3 py-1 bg-purple-100 text-purple-800 rounded-full font-semibold text-sm">
                     <%= rate.metal_type.charAt(0).toUpperCase() + rate.metal_type.slice(1) %>
                   </span>
                   <% if (rate.is_today) { %>
-                    <span class="ml-2 px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-semibold">Today</span>
+                    <span class="ml-1 px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-semibold">Today</span>
                   <% } %>
-                </td>
-                <td class="px-6 py-4 text-center text-slate-600 font-semibold">
-                  <%= rate.purity ? rate.purity.toUpperCase() : 'Standard' %>
-                </td>
-                <td class="px-6 py-4 text-center font-semibold text-lg text-purple-600">
-                  ₹<%= rate.rate_per_gram.toFixed(2) %>
-                </td>
-                <td class="px-6 py-4 text-center text-slate-600">
-                  <%= new Date(rate.rate_date).toLocaleDateString('en-IN') %>
-                </td>
-                <td class="px-6 py-4 text-center space-x-2">
-                  <a href="/metal-rates/edit/<%= rate.id %>" 
-                     class="inline-flex items-center px-3 py-1.5 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors">
+                  <p class="sm:hidden text-xs text-slate-500 mt-1"><%= rate.purity ? rate.purity.toUpperCase() : 'Standard' %></p>
+                  <p class="md:hidden text-xs text-slate-400 mt-0.5"><%= new Date(rate.rate_date).toLocaleDateString('en-IN') %></p>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell px-6 py-4 text-center text-slate-600 font-semibold">
+                <%= rate.purity ? rate.purity.toUpperCase() : 'Standard' %>
+              </td>
+              <td class="px-4 sm:px-6 py-4 text-right font-semibold text-lg text-purple-600">
+                ₹<%= rate.rate_per_gram.toFixed(2) %>
+              </td>
+              <td class="hidden md:table-cell px-6 py-4 text-center text-slate-600">
+                <%= new Date(rate.rate_date).toLocaleDateString('en-IN') %>
+              </td>
+              <td class="px-4 sm:px-6 py-4 text-center">
+                <div class="flex items-center justify-center gap-1 sm:gap-2">
+                  <a href="/metal-rates/edit/<%= rate.id %>"
+                     class="inline-flex items-center px-2 sm:px-3 py-1.5 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 transition-colors">
                     <i class="fas fa-edit"></i>
                   </a>
-                  <form action="/metal-rates/delete/<%= rate.id %>" method="POST" class="inline" 
+                  <form action="/metal-rates/delete/<%= rate.id %>" method="POST" class="inline"
                         onsubmit="return confirm('Delete this rate?')">
-                    <button type="submit" class="inline-flex items-center px-3 py-1.5 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="inline-flex items-center px-2 sm:px-3 py-1.5 bg-red-500 text-white text-sm rounded hover:bg-red-600 transition-colors">
                       <i class="fas fa-trash"></i>
                     </button>
                   </form>
-                </td>
-              </tr>
-            <% }) %>
-          <% } else { %>
-            <tr>
-              <td colspan="4" class="px-6 py-8 text-center text-slate-500">
-                No metal rates defined yet. <a href="/metal-rates/new" class="text-purple-600 hover:underline">Add your first rate</a>
+                </div>
               </td>
             </tr>
-          <% } %>
-        </tbody>
-      </table>
-    </div>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="5" class="px-6 py-8 text-center text-slate-500">
+              No metal rates defined yet. <a href="/metal-rates/new" class="text-purple-600 hover:underline">Add your first rate</a>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
   </div>
 </main>
 

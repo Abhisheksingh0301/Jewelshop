@@ -130,16 +130,16 @@ db.serialize(() => {
         FOREIGN KEY (product_id) REFERENCES products(id)
     );
 `);
-db.run(`CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id)`);
-db.run(`CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id)`);
-db.run(`CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id)`);
-db.run(`CREATE INDEX IF NOT EXISTS idx_inventory_product ON inventory_transactions(product_id)`);
-db.run(`CREATE INDEX IF NOT EXISTS idx_metal_rates_date ON metal_rates(rate_date)`);
-db.run(`CREATE INDEX IF NOT EXISTS idx_metal_rates_type_date ON metal_rates(metal_type, purity, rate_date)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_inventory_product ON inventory_transactions(product_id)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_metal_rates_date ON metal_rates(rate_date)`);
+  db.run(`CREATE INDEX IF NOT EXISTS idx_metal_rates_type_date ON metal_rates(metal_type, purity, rate_date)`);
 });
 // Drop the trigger if it exists
 db.run(`DROP TRIGGER IF EXISTS update_products_updated_at`, (err) => {
-  if(err) console.error('Error dropping trigger:', err);
+  if (err) console.error('Error dropping trigger:', err);
 
   // Then create it
   db.run(`
@@ -149,9 +149,31 @@ db.run(`DROP TRIGGER IF EXISTS update_products_updated_at`, (err) => {
       UPDATE products SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
     END;
   `, (err2) => {
-    if(err2) console.error('Error creating trigger:', err2);
+    if (err2) console.error('Error creating trigger:', err2);
     else console.log('Trigger created successfully');
   });
 });
 db.run("PRAGMA foreign_keys = ON");
+
+// Users table for authentication
+db.run(`
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`, (err) => {
+  if (err) return;
+  const bcrypt = require('bcryptjs');
+  db.get('SELECT id FROM users WHERE username = ?', ['admin'], (err2, row) => {
+    if (!err2 && !row) {
+      const hash = bcrypt.hashSync('admin123', 10);
+      db.run('INSERT INTO users (username, password) VALUES (?, ?)', ['admin', hash], () => {
+        console.log('Default admin user created — username: admin  password: admin123');
+      });
+    }
+  });
+});
+
 module.exports = db;

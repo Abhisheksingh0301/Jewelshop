@@ -22,65 +22,70 @@
   <!-- Customers Table -->
   <div class="bg-white rounded-lg shadow-lg overflow-hidden">
     <% if (customers && customers.length > 0) { %>
-      <div class="overflow-x-auto">
-        <table class="w-full">
-          <thead class="bg-gradient-to-r from-slate-900 to-slate-800">
-            <tr>
-              <th class="px-6 py-4 text-left text-sm font-bold text-white">Name</th>
-              <th class="px-6 py-4 text-left text-sm font-bold text-white">Phone</th>
-              <th class="px-6 py-4 text-left text-sm font-bold text-white">Email</th>
-              <th class="px-6 py-4 text-left text-sm font-bold text-white">Address</th>
-              <th class="px-6 py-4 text-right text-sm font-bold text-white">Actions</th>
+      <table class="w-full">
+        <thead class="bg-gradient-to-r from-slate-900 to-slate-800">
+          <tr>
+            <th class="px-4 sm:px-6 py-4 text-left text-sm font-bold text-white">Name</th>
+            <th class="hidden sm:table-cell px-6 py-4 text-left text-sm font-bold text-white">Phone</th>
+            <th class="hidden md:table-cell px-6 py-4 text-left text-sm font-bold text-white">Email</th>
+            <th class="hidden lg:table-cell px-6 py-4 text-left text-sm font-bold text-white">Address</th>
+            <th class="px-4 sm:px-6 py-4 text-right text-sm font-bold text-white">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          <% customers.forEach((customer, index) => { %>
+            <tr class="customer-row hover:bg-slate-50 transition-colors <%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50' %>"
+                data-name="<%= customer.name %>">
+              <td class="px-4 sm:px-6 py-4">
+                <div class="flex items-center">
+                  <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3 shrink-0">
+                    <i class="fas fa-user text-purple-600"></i>
+                  </div>
+                  <div>
+                    <p class="font-semibold text-slate-900"><%= customer.name %></p>
+                    <% if (customer.phone) { %>
+                      <a href="tel:<%= customer.phone %>" class="sm:hidden text-xs text-slate-500 hover:text-purple-600 transition-colors mt-0.5 block">
+                        <i class="fas fa-phone mr-1"></i><%= customer.phone %>
+                      </a>
+                    <% } %>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell px-6 py-4 text-sm text-slate-600">
+                <% if (customer.phone) { %>
+                  <a href="tel:<%= customer.phone %>" class="hover:text-purple-600 transition-colors">
+                    <i class="fas fa-phone mr-1"></i><%= customer.phone %>
+                  </a>
+                <% } else { %>
+                  <span class="text-slate-400">-</span>
+                <% } %>
+              </td>
+              <td class="hidden md:table-cell px-6 py-4 text-sm text-slate-600">
+                <% if (customer.email) { %>
+                  <a href="mailto:<%= customer.email %>" class="hover:text-purple-600 transition-colors">
+                    <i class="fas fa-envelope mr-1"></i><%= customer.email %>
+                  </a>
+                <% } else { %>
+                  <span class="text-slate-400">-</span>
+                <% } %>
+              </td>
+              <td class="hidden lg:table-cell px-6 py-4 text-sm text-slate-600"><%= customer.address || '-' %></td>
+              <td class="px-4 sm:px-6 py-4">
+                <div class="flex justify-end gap-1 sm:gap-2">
+                  <a href="/customers/<%= customer.id %>/edit"
+                     class="inline-flex items-center px-2 sm:px-3 py-1.5 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors text-sm font-medium">
+                    <i class="fas fa-edit sm:mr-1"></i><span class="hidden sm:inline"> Edit</span>
+                  </a>
+                  <button onclick="confirmDelete('<%= customer.id %>', '<%= customer.name %>')"
+                          class="inline-flex items-center px-2 sm:px-3 py-1.5 text-red-600 hover:bg-red-100 rounded-lg transition-colors text-sm font-medium">
+                    <i class="fas fa-trash sm:mr-1"></i><span class="hidden sm:inline"> Delete</span>
+                  </button>
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200">
-            <% customers.forEach((customer, index) => { %>
-              <tr class="customer-row hover:bg-slate-50 transition-colors <%= index % 2 === 0 ? 'bg-white' : 'bg-slate-50' %>"
-                  data-name="<%= customer.name %>">
-                <td class="px-6 py-4">
-                  <div class="flex items-center">
-                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
-                      <i class="fas fa-user text-purple-600"></i>
-                    </div>
-                    <span class="font-semibold text-slate-900"><%= customer.name %></span>
-                  </div>
-                </td>
-                <td class="px-6 py-4 text-sm text-slate-600">
-                  <% if (customer.phone) { %>
-                    <a href="tel:<%= customer.phone %>" class="hover:text-purple-600 transition-colors">
-                      <i class="fas fa-phone mr-1"></i><%= customer.phone %>
-                    </a>
-                  <% } else { %>
-                    <span class="text-slate-400">-</span>
-                  <% } %>
-                </td>
-                <td class="px-6 py-4 text-sm text-slate-600">
-                  <% if (customer.email) { %>
-                    <a href="mailto:<%= customer.email %>" class="hover:text-purple-600 transition-colors">
-                      <i class="fas fa-envelope mr-1"></i><%= customer.email %>
-                    </a>
-                  <% } else { %>
-                    <span class="text-slate-400">-</span>
-                  <% } %>
-                </td>
-                <td class="px-6 py-4 text-sm text-slate-600"><%= customer.address || '-' %></td>
-                <td class="px-6 py-4">
-                  <div class="flex justify-end gap-2">
-                    <a href="/customers/<%= customer.id %>/edit" 
-                       class="inline-flex items-center px-3 py-1.5 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors text-sm font-medium">
-                      <i class="fas fa-edit mr-1"></i> Edit
-                    </a>
-                    <button onclick="confirmDelete('<%= customer.id %>', '<%= customer.name %>')" 
-                            class="inline-flex items-center px-3 py-1.5 text-red-600 hover:bg-red-100 rounded-lg transition-colors text-sm font-medium">
-                      <i class="fas fa-trash mr-1"></i> Delete
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            <% }) %>
-          </tbody>
-        </table>
-      </div>
+          <% }) %>
+        </tbody>
+      </table>
       <div class="bg-slate-50 px-6 py-4 border-t border-slate-200">
         <p class="text-sm text-slate-600">Total: <strong><%= customers.length %></strong> customers</p>
       </div>
@@ -111,6 +116,7 @@
         Cancel
       </button>
       <form id="deleteForm" method="POST" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button type="submit" class="px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg transition-colors font-medium">
           <i class="fas fa-trash mr-1"></i> Delete
         </button>

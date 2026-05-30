@@ -34,10 +34,11 @@
       <% } %>
 
       <!-- Form -->
-      <form action="<%= category.id ? '/categories/' + category.id : '/categories' %>" 
-            method="POST" 
+      <form action="<%= category.id ? '/categories/edit/' + category.id : '/categories' %>"
+            method="POST"
             class="bg-white rounded-lg shadow-lg p-8 space-y-6"
             onsubmit="return validateForm()">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <!-- Name Field -->
         <div>

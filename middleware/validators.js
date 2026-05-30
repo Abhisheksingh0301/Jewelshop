@@ -1,322 +1,163 @@
-/**
- * Input Validation Middleware
- * 
- * Validates user input before processing to ensure data integrity.
- * These middleware functions check for:
- * - Required fields
- * - Data type validation
- * - Length limits
- * - Format validation (email, phone, etc.)
- * 
- * Usage in routes:
- * router.post('/categories', validateCategory, asyncHandler(async (req, res) => {
- *   // req.body is already validated and normalized
- * }));
- */
-
-/**
- * Validate category input
- * Required: name (1-100 chars)
- * Optional: description
- */
 const validateCategory = (req, res, next) => {
   try {
-    const { name, description } = req.body;
-    
-    // Trim whitespace from all fields
-    req.body.name = name?.trim() || '';
-    req.body.description = description?.trim() || '';
-    
-    // Validate name
+    req.body.name = (req.body.name || '').trim();
+    req.body.description = (req.body.description || '').trim();
+
     if (req.body.name.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Category name is required'
-      });
+      req.validationError = 'Category name is required';
+      return next();
     }
-    
     if (req.body.name.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: 'Category name must not exceed 100 characters'
-      });
+      req.validationError = 'Category name must not exceed 100 characters';
+      return next();
     }
-    
-    if (req.body.description && req.body.description.length > 500) {
-      return res.status(400).json({
-        success: false,
-        error: 'Description must not exceed 500 characters'
-      });
+    if (req.body.description.length > 500) {
+      req.validationError = 'Description must not exceed 500 characters';
+      return next();
     }
-    
     next();
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: 'Invalid input data'
-    });
+  } catch (err) {
+    req.validationError = 'Invalid input data';
+    next();
   }
 };
 
-/**
- * Validate product input
- * Required: name, price, category_id
- * Optional: description, metal_type, purity, weight, making_charges, stone_details, sku
- */
 const validateProduct = (req, res, next) => {
   try {
-    const { name, price, category_id, stock_quantity, weight, making_charges } = req.body;
-    
-    // Trim all string fields
     Object.keys(req.body).forEach(key => {
-      if (typeof req.body[key] === 'string') {
-        req.body[key] = req.body[key].trim();
-      }
+      if (typeof req.body[key] === 'string') req.body[key] = req.body[key].trim();
     });
-    
-    // Validate product name
+
     if (!req.body.name || req.body.name.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Product name is required'
-      });
+      req.validationError = 'Product name is required';
+      return next();
     }
-    
     if (req.body.name.length > 200) {
-      return res.status(400).json({
-        success: false,
-        error: 'Product name must not exceed 200 characters'
-      });
+      req.validationError = 'Product name must not exceed 200 characters';
+      return next();
     }
-    
-    // Validate price
-    if (!price) {
-      return res.status(400).json({
-        success: false,
-        error: 'Price is required'
-      });
+    if (!req.body.metal_type) {
+      req.validationError = 'Metal type is required';
+      return next();
     }
-    
-    const parsedPrice = parseFloat(price);
-    if (isNaN(parsedPrice) || parsedPrice < 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Price must be a positive number'
-      });
+    if (!req.body.purity) {
+      req.validationError = 'Purity is required';
+      return next();
     }
-    req.body.price = parsedPrice;
-    
-    // Validate category
-    if (!category_id) {
-      return res.status(400).json({
-        success: false,
-        error: 'Category is required'
-      });
+
+    const weight = parseFloat(req.body.weight);
+    if (isNaN(weight) || weight <= 0) {
+      req.validationError = 'Weight must be a positive number';
+      return next();
     }
-    
-    const parsedCategoryId = parseInt(category_id);
-    if (isNaN(parsedCategoryId) || parsedCategoryId <= 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid category selected'
-      });
-    }
-    req.body.category_id = parsedCategoryId;
-    
-    // Normalize numeric fields
-    req.body.stock_quantity = parseInt(stock_quantity) || 0;
+    req.body.weight = weight;
+
+    req.body.stock_quantity = parseInt(req.body.stock_quantity) || 0;
     if (req.body.stock_quantity < 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Stock quantity cannot be negative'
-      });
+      req.validationError = 'Stock quantity cannot be negative';
+      return next();
     }
-    
-    if (weight) {
-      const parsedWeight = parseFloat(weight);
-      req.body.weight = isNaN(parsedWeight) ? 0 : parsedWeight;
-    } else {
-      req.body.weight = 0;
-    }
-    
-    if (making_charges) {
-      const parsedCharges = parseFloat(making_charges);
-      req.body.making_charges = isNaN(parsedCharges) ? 0 : parsedCharges;
-    } else {
-      req.body.making_charges = 0;
-    }
-    
+
     next();
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: 'Invalid product data'
-    });
+  } catch (err) {
+    req.validationError = 'Invalid product data';
+    next();
   }
 };
 
-/**
- * Validate customer input
- * Required: name
- * Optional: phone, email, address
- */
 const validateCustomer = (req, res, next) => {
   try {
-    const { name, phone, email, address } = req.body;
-    
-    // Trim all string fields
     Object.keys(req.body).forEach(key => {
-      if (typeof req.body[key] === 'string') {
-        req.body[key] = req.body[key].trim();
-      }
+      if (typeof req.body[key] === 'string') req.body[key] = req.body[key].trim();
     });
-    
-    // Validate name
+
     if (!req.body.name || req.body.name.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Customer name is required'
-      });
+      req.validationError = 'Customer name is required';
+      return next();
     }
-    
     if (req.body.name.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: 'Customer name must not exceed 100 characters'
-      });
+      req.validationError = 'Customer name must not exceed 100 characters';
+      return next();
     }
-    
-    // Validate email format (optional field)
-    if (email && email.length > 0) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid email format'
-        });
+    if (req.body.email && req.body.email.length > 0) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email)) {
+        req.validationError = 'Invalid email format';
+        return next();
       }
     }
-    
-    // Validate phone format (optional field)
-    if (phone && phone.length > 0) {
-      const phoneRegex = /^[0-9\-\+\s()]{6,20}$/;
-      if (!phoneRegex.test(phone)) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid phone format. Use digits, spaces, dashes, or parentheses.'
-        });
+    if (req.body.phone && req.body.phone.length > 0) {
+      if (!/^[0-9\-\+\s()]{6,20}$/.test(req.body.phone)) {
+        req.validationError = 'Invalid phone format. Use digits, spaces, dashes, or parentheses.';
+        return next();
       }
     }
-    
-    // Validate address length
-    if (address && address.length > 300) {
-      return res.status(400).json({
-        success: false,
-        error: 'Address must not exceed 300 characters'
-      });
+    if (req.body.address && req.body.address.length > 300) {
+      req.validationError = 'Address must not exceed 300 characters';
+      return next();
     }
-    
     next();
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: 'Invalid customer data'
-    });
+  } catch (err) {
+    req.validationError = 'Invalid customer data';
+    next();
   }
 };
 
-/**
- * Validate supplier input
- * Same as customer validation
- */
 const validateSupplier = (req, res, next) => {
   try {
-    const { name, phone, email, address } = req.body;
-    
-    // Trim all string fields
     Object.keys(req.body).forEach(key => {
-      if (typeof req.body[key] === 'string') {
-        req.body[key] = req.body[key].trim();
-      }
+      if (typeof req.body[key] === 'string') req.body[key] = req.body[key].trim();
     });
-    
+
     if (!req.body.name || req.body.name.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Supplier name is required'
-      });
+      req.validationError = 'Supplier name is required';
+      return next();
     }
-    
     if (req.body.name.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: 'Supplier name must not exceed 100 characters'
-      });
+      req.validationError = 'Supplier name must not exceed 100 characters';
+      return next();
     }
-    
-    if (email && email.length > 0) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid email format'
-        });
+    if (req.body.email && req.body.email.length > 0) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email)) {
+        req.validationError = 'Invalid email format';
+        return next();
       }
     }
-    
-    if (phone && phone.length > 0) {
-      const phoneRegex = /^[0-9\-\+\s()]{6,20}$/;
-      if (!phoneRegex.test(phone)) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid phone format'
-        });
+    if (req.body.phone && req.body.phone.length > 0) {
+      if (!/^[0-9\-\+\s()]{6,20}$/.test(req.body.phone)) {
+        req.validationError = 'Invalid phone format';
+        return next();
       }
     }
-    
     next();
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: 'Invalid supplier data'
-    });
+  } catch (err) {
+    req.validationError = 'Invalid supplier data';
+    next();
   }
 };
 
-/**
- * Validate inventory transaction input
- * Required: product_id, quantity
- */
 const validateInventoryTransaction = (req, res, next) => {
   try {
-    const { product_id, quantity, reference } = req.body;
-    
-    if (!product_id || isNaN(parseInt(product_id)) || parseInt(product_id) <= 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Valid product must be selected'
-      });
+    const product_id = parseInt(req.body.product_id);
+    if (!req.body.product_id || isNaN(product_id) || product_id <= 0) {
+      req.validationError = 'Valid product must be selected';
+      return next();
     }
-    req.body.product_id = parseInt(product_id);
-    
-    if (!quantity || isNaN(parseInt(quantity)) || parseInt(quantity) <= 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Quantity must be a positive number'
-      });
+    req.body.product_id = product_id;
+
+    const quantity = parseInt(req.body.quantity);
+    if (!req.body.quantity || isNaN(quantity) || quantity <= 0) {
+      req.validationError = 'Quantity must be a positive number';
+      return next();
     }
-    req.body.quantity = parseInt(quantity);
-    
-    if (reference) {
-      req.body.reference = reference.trim().substring(0, 100);
+    req.body.quantity = quantity;
+
+    if (req.body.reference) {
+      req.body.reference = req.body.reference.trim().substring(0, 100);
     }
-    
     next();
-  } catch (error) {
-    res.status(400).json({
-      success: false,
-      error: 'Invalid inventory data'
-    });
+  } catch (err) {
+    req.validationError = 'Invalid inventory data';
+    next();
   }
 };
 

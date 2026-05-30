@@ -1,6 +1,13 @@
 var express = require('express');
 var router = express.Router();
 const db = require("../db/database");
+const {
+  validateCategory,
+  validateProduct,
+  validateCustomer,
+  validateSupplier,
+  validateInventoryTransaction
+} = require('../middleware/validators');
 
 /* GET home page. */
 router.get('/', function(req, res, next) {
@@ -67,7 +74,10 @@ router.get('/categories/new', (req, res) => {
 });
 
 // Create category
-router.post('/categories', (req, res) => {
+router.post('/categories', validateCategory, (req, res) => {
+  if (req.validationError) {
+    return res.status(400).render('category_form', { title: 'Add Category', category: req.body, error: req.validationError });
+  }
   const { name, description } = req.body;
   db.run(
     "INSERT INTO categories (name, description) VALUES (?, ?)",
@@ -88,7 +98,10 @@ router.get('/categories/edit/:id', (req, res) => {
 });
 
 // Update category
-router.post('/categories/edit/:id', (req, res) => {
+router.post('/categories/edit/:id', validateCategory, (req, res) => {
+  if (req.validationError) {
+    return res.status(400).render('category_form', { title: 'Edit Category', category: { ...req.body, id: req.params.id }, error: req.validationError });
+  }
   const { name, description } = req.body;
   db.run(
     "UPDATE categories SET name=?, description=? WHERE id=?",
@@ -98,14 +111,6 @@ router.post('/categories/edit/:id', (req, res) => {
       res.redirect('/categories');
     }
   );
-});
-
-// Delete category (GET)
-router.get('/categories/delete/:id', (req, res) => {
-  db.run("DELETE FROM categories WHERE id=?", [req.params.id], function (err) {
-    if (err) return res.status(500).send("Database error");
-    res.redirect('/categories');
-  });
 });
 
 // Delete category (POST from confirmation modal)
@@ -146,7 +151,12 @@ router.get('/products/new', (req, res) => {
 });
 
 // Create product
-router.post('/products', (req, res) => {
+router.post('/products', validateProduct, (req, res) => {
+  if (req.validationError) {
+    return db.all("SELECT * FROM categories", [], (err, categories) => {
+      res.status(400).render('product_form', { title: 'Add Product', product: req.body, categories: categories || [], error: req.validationError });
+    });
+  }
   const {
     name,
     category_id,
@@ -209,7 +219,12 @@ router.get('/products/edit/:id', (req, res) => {
 });
 
 // Update product (new RESTful URL)
-router.post('/products/:id/edit', (req, res) => {
+router.post('/products/:id/edit', validateProduct, (req, res) => {
+  if (req.validationError) {
+    return db.all("SELECT * FROM categories", [], (err, categories) => {
+      res.status(400).render('product_form', { title: 'Edit Product', product: { ...req.body, id: req.params.id }, categories: categories || [], error: req.validationError });
+    });
+  }
   const {
     name,
     category_id,
@@ -253,14 +268,6 @@ router.post('/products/:id/edit', (req, res) => {
     });
 });
 
-// Delete product (GET)
-router.get('/products/delete/:id', (req, res) => {
-  db.run("DELETE FROM products WHERE id=?", [req.params.id], function(err) {
-    if(err) return res.status(500).send("Database error");
-    res.redirect('/products');
-  });
-});
-
 // Delete product (POST from confirmation modal)
 router.post('/products/delete/:id', (req, res) => {
   db.run("DELETE FROM products WHERE id=?", [req.params.id], function(err) {
@@ -285,7 +292,10 @@ router.get('/customers/new', (req, res) => {
 });
 
 // Create customer
-router.post('/customers', (req, res) => {
+router.post('/customers', validateCustomer, (req, res) => {
+  if (req.validationError) {
+    return res.status(400).render('customer_form', { title: 'Add Customer', customer: req.body, error: req.validationError });
+  }
   const { name, phone, email, address } = req.body;
   db.run(
     "INSERT INTO customers (name, phone, email, address) VALUES (?, ?, ?, ?)",
@@ -326,7 +336,10 @@ router.get('/customers/edit/:id', (req, res) => {
 });
 
 // Update customer
-router.post('/customers/:id', (req, res) => {
+router.post('/customers/:id', validateCustomer, (req, res) => {
+  if (req.validationError) {
+    return res.status(400).render('customer_form', { title: 'Edit Customer', customer: { ...req.body, id: req.params.id }, error: req.validationError });
+  }
   const { name, phone, email, address } = req.body;
   db.run(
     "UPDATE customers SET name=?, phone=?, email=?, address=? WHERE id=?",
@@ -542,9 +555,31 @@ db.get("SELECT metal_type, purity FROM products WHERE id = ?", [productId], (err
 
 /* -------------------- Inventory -------------------- */
 router.post('/orders/delete/:id', (req, res) => {
-  db.run("DELETE FROM orders WHERE id=?", [req.params.id], function(err) {
-    if(err) return res.status(500).send("Database error");
-    res.redirect('/orders');
+  const id = req.params.id;
+
+  // Fetch items so we can restore stock
+  db.all('SELECT * FROM order_items WHERE order_id = ?', [id], function(err, items) {
+    if (err) return res.status(500).send('Database error');
+
+    db.serialize(() => {
+      // Restore stock for every item in the order
+      (items || []).forEach(item => {
+        db.run(
+          'UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?',
+          [item.quantity || 1, item.product_id]
+        );
+      });
+
+      // Delete child rows before the parent
+      db.run('DELETE FROM order_items WHERE order_id = ?', [id]);
+      db.run('DELETE FROM inventory_transactions WHERE reference = ?', [`Order#${id}`]);
+
+      // Now safe to delete the order
+      db.run('DELETE FROM orders WHERE id = ?', [id], function(err2) {
+        if (err2) return res.status(500).send('Database error');
+        res.redirect('/orders');
+      });
+    });
   });
 });
 
@@ -566,7 +601,12 @@ router.get('/inventory/in', (req, res) => {
     });
   });
 });
-router.post('/inventory/in', (req, res) => {
+router.post('/inventory/in', validateInventoryTransaction, (req, res) => {
+  if (req.validationError) {
+    return db.all("SELECT * FROM products", [], (err, products) => {
+      res.status(400).render('inventory_in', { title: 'Add Stock', products: products || [], inventory: [], error: req.validationError });
+    });
+  }
   const { product_id, quantity, reference } = req.body;
 
   db.run(`
@@ -595,7 +635,10 @@ router.get('/suppliers/new', (req, res) => {
   res.render('supplier_form', { title: 'Add Supplier', supplier: {} });
 });
 
-router.post('/suppliers', (req, res) => {
+router.post('/suppliers', validateSupplier, (req, res) => {
+  if (req.validationError) {
+    return res.status(400).render('supplier_form', { title: 'Add Supplier', supplier: req.body, error: req.validationError });
+  }
   const { name, phone, email, address } = req.body;
 
   db.run(

@@ -45,11 +45,12 @@
       </h2>
     </div>
 
-    <form action="<% if (isEdit) { %>/metal-rates/edit/<%= rate.id %><% } else { %>/metal-rates<% } %>" 
-          method="POST" 
-          class="p-8" 
+    <form action="<% if (isEdit) { %>/metal-rates/edit/<%= rate.id %><% } else { %>/metal-rates<% } %>"
+          method="POST"
+          class="p-8"
           onsubmit="return validateForm()">
-      
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
       <!-- Metal Type -->
       <div class="mb-6">
         <label for="metal_type" class="block text-sm font-bold text-slate-900 mb-2">

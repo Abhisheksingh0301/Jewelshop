@@ -35,10 +35,11 @@
 
   <!-- Supplier Form -->
   <div class="bg-white rounded-lg shadow-lg overflow-hidden border border-slate-200">
-    <form action="<% if (supplier && supplier.id) { %>/suppliers/<%= supplier.id %>/edit<% } else { %>/suppliers<% } %>" 
-          method="POST" 
-          class="p-8" 
+    <form action="<% if (supplier && supplier.id) { %>/suppliers/<%= supplier.id %>/edit<% } else { %>/suppliers<% } %>"
+          method="POST"
+          class="p-8"
           onsubmit="return validateForm()">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       
       <!-- Supplier Name -->
       <div class="mb-6">
